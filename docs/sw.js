@@ -1,4 +1,4 @@
-const VERSION='dinner-spinner-1.2.0',MEDIA='dinner-spinner-logo-cache-v1',CORE=['./','./index.html','./style.css?v=1.2.0','./model.js?v=1.2.0','./app.js?v=1.2.0','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png'];
+const VERSION='dinner-spinner-1.2.1',MEDIA='dinner-spinner-logo-cache-v1',CORE=['./','./index.html','./style.css?v=1.2.1','./model.js?v=1.2.1','./app.js?v=1.2.1','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('dinner-spinner-')&&k!==VERSION&&k!==MEDIA).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 async function cacheImage(cache,request,response){await cache.put(request,response);const keys=await cache.keys();await Promise.all(keys.slice(0,Math.max(0,keys.length-180)).map(k=>cache.delete(k)))}

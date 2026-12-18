@@ -5,8 +5,10 @@ A swipe-powered restaurant picker for Android and the web.
 ## Use
 - Swipe the wheel in either direction. A faster release produces a longer spin; slow swipes rotate it more gently. Tap the center or **Spin** for a random starting velocity.
 - Tap Breakfast, Dinner, or Fast Food to switch lists. Hold a category for 0.5 seconds (or right-click it on desktop) to add, edit, or remove restaurants. Settings also provides an accessible route to each list.
-- Dark theme is the default. Settings can change the theme and export/restore a JSON backup of all three lists. Data stays on the device, and imports explicitly replace the existing lists.
-- The app looks for exact-name restaurant matches on Wikidata and uses their listed logos from Wikimedia Commons. It uses known official website icons as a fallback; a user can enter an official site or an HTTPS image URL. Some restaurants have no matching public logo; initials are used instead. Logo lookup requires internet; information about the restaurant name or domain is sent to the lookup providers.
+- Dark theme is the default. Settings offers independent restaurant-name and full-wedge logo-art toggles. The wheel fits the complete name into its wedge with measured text wrapping and scaling.
+- Each completed spin has a dated history entry. Choose Ate here, Skipped, or Decide later. Open the bar-chart button for per-restaurant statistics, category/date filters, and editable outcomes. Dismissing the popup leaves a pending decision, not a skip.
+- Backups include categories, display settings, and spin history. Older list-only backups are supported. Imports explicitly replace local data. Data stays on the device unless you export it.
+- The app looks for exact-name restaurant matches on Wikidata and uses their listed logos from Wikimedia Commons. It requests high-resolution logos, searches matched Wikimedia Commons and Wikipedia logo files as fallbacks, and uses known official website icons only if better art is unavailable. A user can enter an official site or HTTPS image URL. Low-resolution sources are never enlarged beyond their native pixel dimensions in the wheel. Some restaurants have no matching public logo; initials are used instead. Logo lookup requires internet; information about the restaurant name or domain is sent to the lookup providers.
 - The included sample restaurants are editable. The wheel itself works offline; the PWA caches application files after loading, and the Android app bundles the same files locally.
 
 ## PWA

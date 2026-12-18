@@ -8,17 +8,17 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./style.css?v=1.0.2">
+<link rel="stylesheet" href="./style.css?v=1.1.0">
 <title>Dinner Spinner</title>
-<script src="./model.js?v=1.0.2" defer></script>
-<script src="./app.js?v=1.0.2" defer></script>
+<script src="./model.js?v=1.1.0" defer></script>
+<script src="./app.js?v=1.1.0" defer></script>
 </head>
 <body>
 <div class="app">
   <header>
     <div class="wordmark"><img src="./icons/icon-192.png" alt=""><span>Dinner <b>Spinner</b></span></div>
-    <button class="icon-button" id="settingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3h4l.6 2.3 2 .9L19 5l2.8 2.8-1.2 2.4.9 2L24 13v4l-2.5.6-.9 2 1.2 2.4L19 24l-2.4-1.2-2 .9L14 26h-4l-.6-2.3-2-.9L5 24l-2.8-2.8 1.2-2.4-.9-2L0 17v-4l2.5-.8.9-2L2.2 7.8 5 5l2.4 1.2 2-.9z" transform="translate(2 0) scale(.83)"/><circle cx="12" cy="12.4" r="3.2"/></svg></button>
-  </header>
+    <div class="header-actions"><button class="icon-button" id="statsBtn" aria-label="Statistics and spin history" title="Statistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15v-4M12 15V7M16 15v-6M20 15V4"/></svg></button><button class="icon-button" id="settingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3h4l.6 2.3 2 .9L19 5l2.8 2.8-1.2 2.4.9 2L24 13v4l-2.5.6-.9 2 1.2 2.4L19 24l-2.4-1.2-2 .9L14 26h-4l-.6-2.3-2-.9L5 24l-2.8-2.8 1.2-2.4-.9-2L0 17v-4l2.5-.8.9-2L2.2 7.8 5 5l2.4 1.2 2-.9z" transform="translate(2 0) scale(.83)"/><circle cx="12" cy="12.4" r="3.2"/></svg></button>
+  </div></header>
   <main>
     <div class="category-heading"><div class="label" id="categoryLabel">WINNER TAKES DINNER</div><h1 id="categoryTitle">Dinner</h1><p id="countLabel">Choose where to eat.</p></div>
     <section class="wheel-area" aria-label="Restaurant wheel">
@@ -50,15 +50,33 @@
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="dialog-header"><div><span class="label">DINNER SPINNER</span><h2 id="settingsTitle">Settings</h2></div><button class="icon-button close" aria-label="Close">×</button></div>
   <h3>Appearance</h3><div class="theme-options"><button id="darkTheme">☾ Dark</button><button id="lightTheme">☀ Light</button></div>
+  <h3>Wheel display</h3>
+  <label class="switch-row"><span><strong>Restaurant names</strong><small>Automatically resize to fit each wedge</small></span><input type="checkbox" id="showNames" role="switch" checked></label>
+  <label class="switch-row"><span><strong>Full wedge logo art</strong><small>Use the wedge as a large logo display</small></span><input type="checkbox" id="fullArt" role="switch"></label>
   <h3>Restaurants</h3><div id="manageButtons" class="settings-rows"></div>
-  <h3>Backup & restore</h3><p class="dialog-description">Move your categories and restaurants between your Android app and PWA using a JSON backup.</p>
-  <button class="secondary full" id="exportBtn">Export all lists</button>
-  <button class="secondary full" id="importBtn">Import lists</button>
+  <h3>Backup & restore</h3><p class="dialog-description">Move all categories, preferences, and spin history between devices using a JSON backup.</p>
+  <button class="secondary full" id="exportBtn">Export backup</button>
+  <button class="secondary full" id="importBtn">Import backup</button>
   <input type="file" id="backupFile" accept="application/json,.json" hidden>
   <button class="secondary full" id="installBtn" hidden>Install Dinner Spinner</button>
-  <div class="version">Dinner Spinner · v1.0.2</div>
+  <div class="version">Dinner Spinner · v1.1.0</div>
 </dialog>
-<dialog id="confirmDialog" aria-labelledby="confirmTitle"><div class="dialog-header"><h2 id="confirmTitle">Replace lists?</h2></div><p id="confirmText"></p><div class="confirm-actions"><button class="secondary" id="cancelImport">Cancel</button><button class="primary" id="confirmImport">Replace</button></div></dialog>
+<dialog id="decision" aria-labelledby="decisionTitle">
+  <div class="dialog-header"><div><span class="label">SPIN RESULT</span><h2 id="decisionTitle">Did you eat here?</h2></div><button class="icon-button close" aria-label="Close">×</button></div>
+  <div class="decision-brand"><div id="decisionLogo" class="mini-logo"></div><div><strong id="decisionName"></strong><small id="decisionDate"></small></div></div>
+  <p class="dialog-description">Log what you decided. You can change the outcome later in Stats.</p>
+  <div class="decision-actions"><button id="ateBtn" class="primary">✓ We ate here</button><button id="skipBtn" class="secondary">↻ Skipped</button></div>
+  <button id="laterBtn" class="secondary full">Decide later</button>
+</dialog>
+<dialog id="stats" aria-labelledby="statsTitle">
+  <div class="dialog-header"><h2 id="statsTitle">Spin statistics</h2><button class="icon-button close" aria-label="Close">×</button></div>
+  <div class="stats-filters"><label>Category<select id="statsCategory"><option value="all">All categories</option><option>Breakfast</option><option>Dinner</option><option>Fast Food</option></select></label><label>Period<select id="statsPeriod"><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
+  <div class="stats-totals"><div><strong id="totalSpins">0</strong><span>Spins</span></div><div><strong id="totalAte">0</strong><span>Ate here</span></div><div><strong id="totalSkipped">0</strong><span>Skipped</span></div><div><strong id="totalPending">0</strong><span>Pending</span></div></div>
+  <div class="stats-heading"><h3>By restaurant</h3><label>Sort <select id="statsSort"><option value="spins">Most spun</option><option value="ate">Most eaten</option><option value="skipped">Most skipped</option><option value="name">Name</option></select></label></div>
+  <div class="stats-table-wrap"><table class="stats-table"><thead><tr><th scope="col">Restaurant</th><th scope="col">Spins</th><th scope="col">Ate</th><th scope="col">Skip</th><th scope="col">Pending</th></tr></thead><tbody id="statsRows"></tbody></table></div>
+  <h3>Spin history</h3><p class="dialog-description">Every completed spin is dated. Change the decision if needed.</p><ul id="historyList"></ul><button class="secondary full" id="moreHistory" hidden>Show more</button>
+</dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><div class="dialog-header"><h2 id="confirmTitle">Replace backup data?</h2></div><p id="confirmText"></p><div class="confirm-actions"><button class="secondary" id="cancelImport">Cancel</button><button class="primary" id="confirmImport">Replace</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

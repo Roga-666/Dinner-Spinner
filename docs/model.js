@@ -6,6 +6,7 @@ const domainMap={'ihop':'ihop.com','dennys':'dennys.com','starbucks':'starbucks.
 const norm=s=>String(s).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const id=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 const safeUrl=(s)=>{try{const u=new URL(s);return u.protocol==='https:'?u.href:''}catch{return ''}};
+function safeUpload(s){return typeof s==='string'&&s.length<=360000&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s)?s:''}
 function domain(s){if(!s)return '';try{const u=new URL(s.includes('://')?s:'https://'+s);return u.protocol==='https:'&&u.hostname.includes('.')&& !u.username&&!u.password?u.hostname.replace(/^www\./,''):''}catch{return ''}}
 function entry(name,website='',logo=''){name=String(name).trim().slice(0,100);return {id:id(),name,website:domain(website)||domainMap[norm(name)]||'',logo:safeUrl(logo)}}
 const validId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
@@ -20,7 +21,10 @@ function validate(raw){
   for(const x of arr){const n=typeof x==='string'?x:x?.name;if(typeof n!=='string'||!n.trim()||n.length>100)throw Error('Invalid restaurant name.');const k=nameKey(n);if(seen.has(k))continue;seen.add(k);
    const e=entry(n,typeof x==='object'&&typeof x.website==='string'?x.website:'',typeof x==='object'&&typeof x.logo==='string'?x.logo:'');
    if(validId(x?.id)&&!ids.has(x.id))e.id=x.id;ids.add(e.id);
-   if(['custom','wikidata','commons','favicon'].includes(x?.logoKind))e.logoKind=x.logoKind;
+   if(['custom','wikidata','commons','favicon','upload','none'].includes(x?.logoKind))e.logoKind=x.logoKind;
+   if(e.logoKind==='upload')e.logo=safeUpload(x.logo);
+   if(e.logoKind==='none')e.logo='';
+   if(x?.logoLocked===true||['upload','none'].includes(e.logoKind))e.logoLocked=true;
    if(typeof x?.logoCheckedAt==='number'&&Number.isFinite(x.logoCheckedAt)&&x.logoCheckedAt>0)e.logoCheckedAt=x.logoCheckedAt;
    // Migrate older Commons thumbnail URLs to a larger source without discarding lists.
    if(e.logoKind==='wikidata'||e.logoKind==='commons')e.logo=upgradeLogo(e.logo);
@@ -39,6 +43,8 @@ function validate(raw){
  return {version:2,theme:raw.theme==='light'?'light':'dark',active:CATEGORIES.includes(raw.active)?raw.active:'Dinner',appearance:{showNames:raw.appearance?.showNames!==false,fullArt:raw.appearance?.fullArt===true},history,categories:cats}
 }
 function upgradeLogo(url){try{const u=new URL(url);if(u.hostname==='commons.wikimedia.org'&&u.pathname.startsWith('/wiki/Special:FilePath/'))u.searchParams.set('width','1200');return u.href}catch{return ''}}
+function genuineSwipe(speed,travel){return Number.isFinite(speed)&&Number.isFinite(travel)&&Math.abs(speed)>=2.8&&travel>=.16}
+function clearHistory(state,eventId=null){const count=state.history.length;state.history=eventId===null?[]:state.history.filter(e=>e.id!==eventId);return count-state.history.length}
 function recordSpin(state,restaurant,now=new Date()){if(!restaurant||!CATEGORIES.includes(state.active))return null;const event={id:id(),restaurantId:restaurant.id,name:restaurant.name,category:state.active,at:now.toISOString(),outcome:'pending'};state.history.push(event);return event}
 function setOutcome(state,eventId,outcome){if(!OUTCOMES.includes(outcome))return false;const event=state.history.find(x=>x.id===eventId);if(!event)return false;event.outcome=outcome;return true}
 function stats(state,category='all',since=null){
@@ -79,5 +85,5 @@ const deltaAngle=(a,b)=>mod(a-b+Math.PI,TAU)-Math.PI;
 function selection(rotation,n){return n?Math.min(n-1,Math.floor(mod(-rotation,TAU)/(TAU/n))):-1}
 function coast(v,dt){const friction=0.76,decay=Math.exp(-friction*dt);return {advance:v*(1-decay)/friction,velocity:v*decay}}
 function velocity(samples,at){if(samples.length<2)return 0;let a=samples.find(s=>s.t>=at-130)||samples[0],b=samples[samples.length-1];if(at-b.t>140||b.t===a.t)return 0;return Math.max(-45,Math.min(45,(b.r-a.r)/((b.t-a.t)/1000)))}
-return {TAU,CATEGORIES,OUTCOMES,defaults,validate,entry,norm,domain,safeUrl,upgradeLogo,recordSpin,setOutcome,stats,wedgeWidth,fitLabel,deltaAngle,selection,coast,velocity,mod}
+return {TAU,CATEGORIES,OUTCOMES,defaults,validate,entry,norm,domain,safeUrl,safeUpload,upgradeLogo,genuineSwipe,clearHistory,recordSpin,setOutcome,stats,wedgeWidth,fitLabel,deltaAngle,selection,coast,velocity,mod}
 });

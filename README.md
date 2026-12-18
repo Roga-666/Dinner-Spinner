@@ -28,3 +28,9 @@ The workflow publishes a debug-signed sideloadable APK in Releases. For stable u
 ```sh
 node --test tests/model.test.js
 ```
+
+### Image selection and test spins (1.2)
+- Adding a restaurant opens the image picker. Select a Wikimedia/Wikidata logo, preview a custom HTTPS image, upload a local photo, or use initials. Tap the thumbnail in the restaurant list at any time to change the image. Online suggestions depend on matching public artwork and internet access; website icons are a lower-resolution fallback.
+- Uploaded artwork is resized to at most 1024 pixels on its longest side and compressed for local storage and JSON backup portability. Chosen images stay selected until changed manually.
+- The main screen sizes the wheel to the available viewport; dialogs scroll independently.
+- Slow manual repositioning does not count as a completed spin. Stats lets you delete a single spin or reset all history, without changing restaurants, logos, or settings.

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171a1e">
+<meta name="description" content="Swipe, spin, and decide where to eat.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<title>Dinner Spinner</title>
+<script src="./model.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="wordmark"><img src="./icons/icon-192.png" alt=""><span>Dinner <b>Spinner</b></span></div>
+    <button class="icon-button" id="settingsBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3h4l.6 2.3 2 .9L19 5l2.8 2.8-1.2 2.4.9 2L24 13v4l-2.5.6-.9 2 1.2 2.4L19 24l-2.4-1.2-2 .9L14 26h-4l-.6-2.3-2-.9L5 24l-2.8-2.8 1.2-2.4-.9-2L0 17v-4l2.5-.8.9-2L2.2 7.8 5 5l2.4 1.2 2-.9z" transform="translate(2 0) scale(.83)"/><circle cx="12" cy="12.4" r="3.2"/></svg></button>
+  </header>
+  <main>
+    <div class="category-heading"><div class="label" id="categoryLabel">WINNER TAKES DINNER</div><h1 id="categoryTitle">Dinner</h1><p id="countLabel">Choose where to eat.</p></div>
+    <section class="wheel-area" aria-label="Restaurant wheel">
+      <div class="wheel-frame">
+        <canvas id="wheel" tabindex="0" role="button" aria-label="Drag or swipe wheel to spin, or press Enter"></canvas>
+        <div class="pointer" aria-hidden="true"><svg viewBox="0 0 46 52"><path d="M4 6 Q23 -2 42 6 L26 47 Q23 53 20 47Z" fill="currentColor" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round"/></svg></div>
+        <button id="hub" class="hub" aria-label="Spin wheel">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7v10c0 4 8 4 8 0V7M15 7v27M29 7c-5 5-8 11-6 15h6v12M29 7v15"/></svg>
+        </button>
+      </div>
+      <div class="wheel-caption" id="spinHint">Swipe the wheel to spin</div>
+    </section>
+    <section class="result" id="result" aria-live="polite">
+      <div class="result-icon" id="resultIcon" aria-hidden="true">✦</div>
+      <div class="result-copy"><span class="label" id="resultLabel">THE DECISION IS YOURS… SORT OF</span><strong id="resultName">What sounds good?</strong></div>
+      <button class="spin-button" id="spinBtn">Spin <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 1-2.5-5.7L21 9M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </section>
+  </main>
+  <nav aria-label="Meal categories" id="categories"></nav>
+  <div class="nav-hint">Hold a category to manage its restaurants</div>
+</div>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <div class="dialog-header"><div><span class="label">MANAGE RESTAURANTS</span><h2 id="editorTitle"></h2></div><button class="icon-button close" aria-label="Close">×</button></div>
+  <p class="dialog-description">Add a restaurant, and we'll look for its logo automatically.</p>
+  <form id="addForm"><label for="restaurantName">Restaurant name</label><input id="restaurantName" required maxlength="100" placeholder="e.g. In-N-Out Burger" autocomplete="off"><details><summary>Optional website or logo</summary><label for="restaurantSite">Official website</label><input id="restaurantSite" placeholder="example.com" inputmode="url"><label for="restaurantLogo">Logo image URL</label><input id="restaurantLogo" placeholder="https://…" inputmode="url"></details><button class="primary" type="submit">+ Add restaurant</button></form>
+  <div class="list-head"><h3>On the wheel</h3><span id="editorCount"></span></div><ul id="restaurantList"></ul>
+  <button class="secondary full" id="closeEditor">Done</button>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="dialog-header"><div><span class="label">DINNER SPINNER</span><h2 id="settingsTitle">Settings</h2></div><button class="icon-button close" aria-label="Close">×</button></div>
+  <h3>Appearance</h3><div class="theme-options"><button id="darkTheme">☾ Dark</button><button id="lightTheme">☀ Light</button></div>
+  <h3>Restaurants</h3><div id="manageButtons" class="settings-rows"></div>
+  <h3>Backup & restore</h3><p class="dialog-description">Move your categories and restaurants between your Android app and PWA using a JSON backup.</p>
+  <button class="secondary full" id="exportBtn">Export all lists</button>
+  <button class="secondary full" id="importBtn">Import lists</button>
+  <input type="file" id="backupFile" accept="application/json,.json" hidden>
+  <button class="secondary full" id="installBtn" hidden>Install Dinner Spinner</button>
+  <div class="version">Dinner Spinner · v1.0.0</div>
+</dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle"><div class="dialog-header"><h2 id="confirmTitle">Replace lists?</h2></div><p id="confirmText"></p><div class="confirm-actions"><button class="secondary" id="cancelImport">Cancel</button><button class="primary" id="confirmImport">Replace</button></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

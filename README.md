@@ -1,1 +1,28 @@
-# Dinner-Spinner
+# Dinner Spinner
+
+A swipe-powered restaurant picker for Android and the web.
+
+## Use
+- Swipe the wheel in either direction. A faster release produces a longer spin; slow swipes rotate it more gently. Tap the center or **Spin** for a random starting velocity.
+- Tap Breakfast, Dinner, or Fast Food to switch lists. Hold a category for 0.5 seconds (or right-click it on desktop) to add, edit, or remove restaurants. Settings also provides an accessible route to each list.
+- Dark theme is the default. Settings can change the theme and export/restore a JSON backup of all three lists. Data stays on the device, and imports explicitly replace the existing lists.
+- The app looks for exact-name restaurant matches on Wikidata and uses their listed logos from Wikimedia Commons. It uses known official website icons as a fallback; a user can enter an official site or an HTTPS image URL. Some restaurants have no matching public logo; initials are used instead. Logo lookup requires internet; information about the restaurant name or domain is sent to the lookup providers.
+- The included sample restaurants are editable. The wheel itself works offline; the PWA caches application files after loading, and the Android app bundles the same files locally.
+
+## PWA
+GitHub Pages: in repository **Settings → Pages**, choose **Deploy from a branch**, **main**, **/docs**, and Save. The project uses relative paths and requires no server/API keys. On Android Chrome, open the site and select **Install app** or **Add to Home screen**.
+
+To run locally:
+```sh
+python3 -m http.server 8080 --directory docs
+```
+
+## Android
+The Java Android app bundles the PWA in a restricted WebView with native JSON file import/export, haptic feedback, and matching status/navigation colors.
+Open `android/` in Android Studio with JDK 17, Android API 35 and Gradle 8.9, then build an APK. Or run the GitHub Actions workflow **Build Android APK**.
+The workflow publishes a debug-signed sideloadable APK in Releases. For stable upgrade signing over time use a persistent private signing key, never commit a private keystore or its password.
+
+## Tests
+```sh
+node --test tests/model.test.js
+```

@@ -46,12 +46,17 @@ function draw(){if(!ctx||!canvas.width)return;const s=canvas.width,r=s/2-2,n=cur
  for(let i=0;i<n;i++){const a=-Math.PI/2+i*step+rotation,b=a+step;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a,b);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#ffffff9e';ctx.lineWidth=Math.max(1,r*.009);ctx.stroke()}
  for(let i=0;i<n;i++){
  const e=current()[i],a=-Math.PI/2+(i+.5)*step+rotation;
- ctx.save();ctx.rotate(a+Math.PI/2);
- const center=r*.72,avail=Math.min(r*.78,2*r*.72*Math.sin(Math.min(step/2,Math.PI/2))*.88),logoSize=Math.min(r*.29,avail*.64),font=Math.max(r*.038,Math.min(r*.10,avail*.17));
+ ctx.save();
+ // Keep logos and labels within their own wedge, even for long restaurant names.
+ ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a-step/2,a+step/2);ctx.closePath();ctx.clip();ctx.rotate(a+Math.PI/2);
+ const center=r*.76,avail=Math.min(r*.78,2*center*Math.sin(Math.min(step/2,Math.PI/2))*.88),logoSize=Math.min(r*.25,avail*.62),font=Math.max(r*.032,Math.min(r*.076,avail*.125));
+ const firstLine=center-logoSize/2-font*.72;
+ const innerLine=Math.max(r*.2,firstLine-font*1.13-font*.5);
+ const labelWidth=Math.min(r*.74,2*innerLine*Math.tan(Math.min(step/2,Math.PI/3))*.88);
  if(n<=24){
  ctx.fillStyle='#fffdf7';rounded(-logoSize/2,-center-logoSize/2,logoSize,logoSize,logoSize*.2);ctx.fill();
  const img=getImage(e);if(img){const max=logoSize*.82,scale=Math.min(max/img.naturalWidth,max/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;ctx.drawImage(img,-w/2,-center-h/2,w,h)}else{ctx.fillStyle='#383730';ctx.font='800 '+Math.round(logoSize*.36)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(initials(e.name),0,-center)}
- ctx.fillStyle='#292720';ctx.font='750 '+font+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';let lines=linesFor(e.name,avail);lines.forEach((v,l)=>ctx.fillText(v,0,-center+logoSize/2+font*.72+l*font*1.13));
+ ctx.fillStyle='#292720';ctx.font='750 '+font+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';let lines=linesFor(e.name,labelWidth);lines.forEach((v,l)=>ctx.fillText(v,0,-firstLine+l*font*1.13,labelWidth));
  }else if(n<=50){ctx.fillStyle='#292720';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 '+Math.min(font,r*.059)+'px system-ui';ctx.fillText(initials(e.name),0,-r*.85)}ctx.restore();
  }
  ctx.strokeStyle='#ffffff65';ctx.lineWidth=Math.max(1,r*.016);ctx.beginPath();ctx.arc(0,0,r-r*.025,0,M.TAU);ctx.stroke();ctx.restore();
@@ -62,7 +67,7 @@ function stopAnimation(){if(raf)cancelAnimationFrame(raf);raf=0;spinning=false;v
 function switchCategory(c){if(c===state.active)return;stopAnimation();state.active=c;rotation=0;save();updateMain();current().forEach(queueLookup)}
 function tick(){const i=M.selection(rotation,current().length);if(i===lastTick)return;lastTick=i;try{if(window.AndroidBridge)window.AndroidBridge.tick();}catch{}}
 function beginSpin(v){if(!current().length)return;if(raf)cancelAnimationFrame(raf);spinning=true;velocity=v;lastFrame=performance.now();lastTick=M.selection(rotation,current().length);$('#result').classList.remove('is-winner');$('#resultLabel').textContent='SPINNING';$('#resultName').textContent='Where will we land?';$('#resultIcon').textContent='↻';$('#resultIcon').removeAttribute('data-id');$('#spinBtn').disabled=true;$('#spinHint').textContent='Let it spin…';raf=requestAnimationFrame(frame)}
-function frame(t){const dt=Math.min(.05,(t-lastFrame)/1000);lastFrame=t;const co=M.coast(velocity,dt);rotation=M.mod(rotation+co.advance,M.TAU);velocity=co.velocity;draw();tick();if(Math.abs(velocity)<.11){finish()}else raf=requestAnimationFrame(frame)}
+function frame(t){const dt=Math.max(0,(t-lastFrame)/1000);lastFrame=t;const co=M.coast(velocity,dt);rotation=M.mod(rotation+co.advance,M.TAU);velocity=co.velocity;draw();tick();if(Math.abs(velocity)<.11){finish()}else raf=requestAnimationFrame(frame)}
 function finish(){stopAnimation();const e=current()[M.selection(rotation,current().length)];if(!e)return;$('#resultLabel').textContent='TONIGHT’S PICK';$('#resultName').textContent=e.name;fillLogo($('#resultIcon'),e);$('#result').classList.add('is-winner');$('#spinHint').textContent='Swipe again for another spin';try{if(window.AndroidBridge)window.AndroidBridge.winner();else navigator.vibrate?.([25,40,35])}catch{}}
 function randomSpin(){if(spinning||!current().length)return;const random=crypto.getRandomValues(new Uint32Array(2));beginSpin((random[0]%2?1:-1)*(19+random[1]/4294967296*13))}
 function angle(evt){const box=canvas.getBoundingClientRect();return Math.atan2(evt.clientY-box.top-box.height/2,evt.clientX-box.left-box.width/2)}

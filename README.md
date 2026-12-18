@@ -22,7 +22,7 @@ python3 -m http.server 8080 --directory docs
 ## Android
 The Java Android app bundles the PWA in a restricted WebView with native JSON file import/export, haptic feedback, and matching status/navigation colors.
 Open `android/` in Android Studio with JDK 17, Android API 35 and Gradle 8.9, then build an APK. Or run the GitHub Actions workflow **Build Android APK**.
-The workflow publishes a debug-signed sideloadable APK in Releases. For stable upgrade signing over time use a persistent private signing key, never commit a private keystore or its password.
+The workflow publishes stable-signed releases tagged `droidify-<versionCode>` for the [Roga App Repository](https://roga-666.github.io/App-Store/). It refuses to publish without the four permanent signing secrets and rejects incompatible signing certificates on subsequent updates. Run `scripts/setup-dinner-spinner-signing.sh` from the App-Store repository on your own computer to create and privately configure the signing key. Back up the keystore and password securely. Export an in-app backup before the one-time transition from a debug-signed APK, since Android may require uninstalling it; restore the backup after installing the stable-signed version. Increase `versionCode` for every future release.
 
 ## Tests
 ```sh

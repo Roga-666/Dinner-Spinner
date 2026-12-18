@@ -2,19 +2,59 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    paths:
+      - android/**
+      - docs/**
+      - tests/**
+      - .github/workflows/android.yml
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: dinner-spinner-android-release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test spinner engine
+        run: node --test tests/model.test.js
+      - name: Check release identity
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          code="$(sed -nE 's/^[[:space:]]*versionCode ([0-9]+).*$/\1/p' android/app/build.gradle)"
+          version="$(sed -nE "s/^[[:space:]]*versionName '([^']+)'.*$/\1/p" android/app/build.gradle)"
+          [[ "$code" =~ ^[0-9]+$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          tag="droidify-$code"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; increase versionCode for the next update."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "${ANDROID_RELEASE_KEYSTORE_BASE64:-}" || -z "${ANDROID_RELEASE_STORE_PASSWORD:-}" || -z "${ANDROID_RELEASE_KEY_ALIAS:-}" || -z "${ANDROID_RELEASE_KEY_PASSWORD:-}" ]]; then
+            echo '::warning::Permanent signing secrets are not set. No APK release will be published. Run the App-Store setup-dinner-spinner-signing.sh helper.'
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
+        if: steps.check.outputs.ready == 'true'
         with:
           distribution: temurin
           java-version: '17'
       - name: Ensure Android SDK packages
+        if: steps.check.outputs.ready == 'true'
         run: |
           SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -path "*/bin/sdkmanager" -type f | sort -V | tail -1)"
           test -x "$SDKMANAGER"
@@ -23,22 +63,61 @@ jobs:
           set -o pipefail
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.check.outputs.ready == 'true'
         with:
           gradle-version: '8.9'
-      - name: Test spinner engine
-        run: node --test tests/model.test.js
-      - name: Build APK
+      - name: Build release APK
+        if: steps.check.outputs.ready == 'true'
         working-directory: android
-        run: gradle --no-daemon assembleDebug
-      - name: Prepare package
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Dinner-Spinner.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Dinner-Spinner-APK
-          path: Dinner-Spinner.apk
-      - name: Publish downloadable APK
+        run: gradle --no-daemon assembleRelease
+      - name: Sign and verify release APK
+        if: steps.check.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ steps.check.outputs.code }}
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        shell: bash
         run: |
-          tag="v1.2.2-build.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" Dinner-Spinner.apk --title "Dinner Spinner 1.2.2 (build ${GITHUB_RUN_NUMBER})" --notes "Android APK packaged with the same offline spinner as the PWA. Debug-signed for sideloading."
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$dir/release.p12"
+          keytool -list -keystore "$dir/release.p12" -storepass:env ANDROID_RELEASE_STORE_PASSWORD -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null
+          "$tools/zipalign" -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$dir/aligned.apk"
+          apk="Dinner-Spinner-droidify-$VERSION_CODE.apk"
+          "$tools/apksigner" sign --ks "$dir/release.p12" --ks-key-alias "$ANDROID_RELEASE_KEY_ALIAS" --ks-pass env:ANDROID_RELEASE_STORE_PASSWORD --key-pass env:ANDROID_RELEASE_KEY_PASSWORD --out "$apk" "$dir/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$dir/signature"
+          ! grep -q 'certificate DN:.*CN=Android Debug' "$dir/signature"
+          "$tools/aapt" dump badging "$apk" > "$dir/badging"
+          grep -F "package: name='com.roga.dinnerspinner' versionCode='$VERSION_CODE'" "$dir/badging"
+          ! grep -q '^application-debuggable' "$dir/badging"
+          previous="$(gh release list --limit 100 --json tagName,isDraft,isPrerelease --jq '[.[] | select(.isDraft == false and .isPrerelease == false and (.tagName | startswith("droidify-")))] | .[0].tagName // empty')"
+          if [[ -n "$previous" ]]; then
+            old_code="${previous#droidify-}"
+            [[ "$old_code" =~ ^[0-9]+$ && "$VERSION_CODE" -gt "$old_code" ]] || { echo 'Version code must increase'; exit 1; }
+            gh release download "$previous" --pattern 'Dinner-Spinner-droidify-*.apk' --dir "$dir"
+            "$tools/apksigner" verify --print-certs "$dir/Dinner-Spinner-droidify-$old_code.apk" > "$dir/previous"
+            old_cert="$(grep 'certificate SHA-256 digest:' "$dir/previous")"
+            new_cert="$(grep 'certificate SHA-256 digest:' "$dir/signature")"
+            [[ -n "$old_cert" && "$old_cert" == "$new_cert" ]] || { echo 'Signing certificate changed; refusing to publish incompatible update'; exit 1; }
+          fi
+          cp "$apk" Dinner-Spinner.apk
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: Dinner-Spinner-APK
+          path: Dinner-Spinner-droidify-*.apk
+      - name: Publish stable-signed APK
+        if: steps.check.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ steps.check.outputs.code }}
+          VERSION_NAME: ${{ steps.check.outputs.version }}
+          TAG: ${{ steps.check.outputs.tag }}
+        run: |
+          gh release create "$TAG" "Dinner-Spinner-droidify-$VERSION_CODE.apk" Dinner-Spinner.apk --target "$GITHUB_SHA" --title "Dinner Spinner $VERSION_NAME (stable)" --notes "Stable-signed APK for Droid-ify and F-Droid. Back up app data before migrating from an older debug-signed release. Future releases require the same signing key and a higher versionCode."

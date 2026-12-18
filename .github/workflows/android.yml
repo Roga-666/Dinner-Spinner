@@ -40,5 +40,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="v1.2.1-build.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" Dinner-Spinner.apk --title "Dinner Spinner 1.2.1 (build ${GITHUB_RUN_NUMBER})" --notes "Android APK packaged with the same offline spinner as the PWA. Debug-signed for sideloading."
+          tag="v1.2.2-build.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" Dinner-Spinner.apk --title "Dinner Spinner 1.2.2 (build ${GITHUB_RUN_NUMBER})" --notes "Android APK packaged with the same offline spinner as the PWA. Debug-signed for sideloading."
